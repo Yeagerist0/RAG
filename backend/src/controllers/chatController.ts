@@ -23,12 +23,14 @@ export class ChatController {
 
   async chat(req: Request, res: Response): Promise<void> {
     try {
-      const { query, useCorrectiveRAG = true } = req.body;
+      const rawQuery = req.body?.query;
+      const useCorrectiveRAG = req.body?.useCorrectiveRAG ?? true;
 
-      if (!query) {
-        res.status(400).json({ error: "Query is required" });
+      if (typeof rawQuery !== "string" || rawQuery.trim().length === 0) {
+        res.status(400).json({ error: "Query must be a non-empty string" });
         return;
       }
+      const query = rawQuery.trim();
 
       logger.info(`Processing query: ${query}`);
 
@@ -60,7 +62,7 @@ export class ChatController {
       });
     } catch (error) {
       logger.error(`Chat error: ${error}`);
-      res.status(500).json({ error: `Chat failed: ${error}` });
+      res.status(500).json({ error: "Internal error while processing chat request" });
     }
   }
 }

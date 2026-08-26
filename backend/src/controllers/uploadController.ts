@@ -1,4 +1,6 @@
 import { Request, Response } from "express";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
 import { FileParser } from "../utils/fileParser.js";
 import { ChunkingService } from "../services/chunking/index.js";
 import { EmbeddingService } from "../services/embedding/embeddingService.js";
@@ -22,6 +24,8 @@ export class UploadController {
   }
 
   async uploadDocument(req: Request, res: Response): Promise<void> {
+    const fs = await import("fs/promises");
+    let tempPath: string | null = null;
     try {
       if (!req.files || !req.files.file) {
         res.status(400).json({ error: "No file provided" });
@@ -29,7 +33,8 @@ export class UploadController {
       }
 
       const file = req.files.file as any;
-      const tempPath = `/tmp/${Date.now()}-${file.name}`;
+      const safeName = path.basename(String(file.name || "upload")).replace(/[^a-zA-Z0-9._-]/g, "_");
+      tempPath = path.join("/tmp", `${randomUUID()}-${safeName}`);
 
       // Save file temporarily
       await file.mv(tempPath);
@@ -49,10 +54,6 @@ export class UploadController {
       // Store in Qdrant
       await this.embeddingService.storeEmbeddings(chunks, embeddings);
 
-      // Clean up temp file
-      const fs = await import("fs/promises");
-      await fs.unlink(tempPath);
-
       res.json({
         success: true,
         message: "Document processed successfully",
@@ -65,7 +66,11 @@ export class UploadController {
       });
     } catch (error) {
       logger.error(`Upload error: ${error}`);
-      res.status(500).json({ error: `Upload failed: ${error}` });
+      res.status(500).json({ error: "Upload failed due to an internal processing error" });
+    } finally {
+      if (tempPath) {
+        await fs.unlink(tempPath).catch(() => {});
+      }
     }
   }
 }

@@ -13,8 +13,13 @@ export class RetrievalService {
   }
 
   async retrieve(query: string, topK: number = 5): Promise<RetrievalResult[]> {
+    const trimmedQuery = typeof query === "string" ? query.trim() : "";
+    if (!trimmedQuery) {
+      return [];
+    }
+    const safeTopK = Number.isFinite(topK) ? Math.max(1, Math.min(Math.trunc(topK), 50)) : 5;
     try {
-      const searchResults = await this.embeddingService.searchSimilar(query, topK);
+      const searchResults = await this.embeddingService.searchSimilar(trimmedQuery, safeTopK);
 
       const results: RetrievalResult[] = searchResults.map((result: any) => ({
         chunk: {
@@ -58,7 +63,10 @@ export class RetrievalService {
   }
 
   private calculateRelevanceScore(query: string, content: string): number {
-    const queryWords = query.toLowerCase().split(/\s+/);
+    const queryWords = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (queryWords.length === 0) {
+      return 0;
+    }
     const contentLower = content.toLowerCase();
 
     const matchedWords = queryWords.filter((word) => contentLower.includes(word)).length;

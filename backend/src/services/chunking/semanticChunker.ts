@@ -1,18 +1,26 @@
+import { randomUUID } from "node:crypto";
 import { Chunk } from "../../types/index.js";
-import { v4 as uuidv4 } from "uuid";
 
 export class SemanticChunker {
   private targetChunkSize: number;
   private sentenceWindow: number;
 
   constructor(targetChunkSize: number = 600, sentenceWindow: number = 3) {
+    if (!Number.isFinite(targetChunkSize) || targetChunkSize <= 0) {
+      throw new Error(`targetChunkSize must be positive, got ${targetChunkSize}`);
+    }
+    if (!Number.isInteger(sentenceWindow) || sentenceWindow <= 0) {
+      throw new Error(`sentenceWindow must be a positive integer, got ${sentenceWindow}`);
+    }
     this.targetChunkSize = targetChunkSize;
     this.sentenceWindow = sentenceWindow;
   }
 
   private splitIntoSentences(text: string): string[] {
-    const sentenceRegex = /[^.!?]+[.!?]+/g;
-    const sentences = text.match(sentenceRegex) || [];
+    const trimmed = text.trim();
+    if (!trimmed) return [];
+    const sentenceRegex = /[^.!?]+(?:[.!?]+|$)/g;
+    const sentences = trimmed.match(sentenceRegex) || [];
     return sentences.map((s) => s.trim()).filter((s) => s.length > 0);
   }
 
@@ -32,7 +40,7 @@ export class SemanticChunker {
 
       if (chunkContent.length > 0) {
         chunks.push({
-          id: uuidv4(),
+          id: randomUUID(),
           content: chunkContent,
           documentId,
           chunkIndex,

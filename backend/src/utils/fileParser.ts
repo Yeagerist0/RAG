@@ -29,6 +29,13 @@ export class FileParser {
   }
 
   async parseFile(filePath: string): Promise<Document> {
+    if (typeof filePath !== "string" || !filePath.trim()) {
+      throw new Error("File path must not be empty");
+    }
+    const stat = await fs.stat(filePath);
+    if (!stat.isFile()) {
+      throw new Error("Target path is not a regular file");
+    }
     const ext = path.extname(filePath).toLowerCase();
     let content = "";
 
@@ -45,7 +52,7 @@ export class FileParser {
       content,
       metadata: {
         fileName: path.basename(filePath),
-        fileSize: (await fs.stat(filePath)).size,
+        fileSize: stat.size,
         uploadedAt: new Date().toISOString(),
       },
       source: path.basename(filePath),

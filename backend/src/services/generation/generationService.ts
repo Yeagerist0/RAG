@@ -86,13 +86,19 @@ ${context}`;
   }
 
   private calculateConfidence(answer: string, docs: RetrievalResult[]): number {
+    if (docs.length === 0 || !answer.trim()) {
+      return 0;
+    }
     const avgScore = docs.reduce((sum, doc) => sum + doc.score, 0) / docs.length;
     const answerLength = answer.length > 50 ? 1 : answer.length / 50;
-    return Math.min(avgScore * answerLength, 1);
+    return Math.max(0, Math.min(avgScore * answerLength, 1));
   }
 
   private detectHallucination(answer: string, context: string): boolean {
-    const answerWords = answer.toLowerCase().split(/\s+/);
+    const answerWords = answer.toLowerCase().split(/\s+/).filter(Boolean);
+    if (answerWords.length === 0) {
+      return true;
+    }
     const contextWords = context.toLowerCase();
 
     const unmatchedWords = answerWords.filter(

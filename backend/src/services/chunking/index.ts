@@ -18,6 +18,9 @@ export class ChunkingService {
     strategy: "semantic" | "sliding-window" = "sliding-window",
     metadata: Record<string, any> = {}
   ): Chunk[] {
+    if (typeof content !== "string" || content.trim().length === 0) {
+      return [];
+    }
     switch (strategy) {
       case "semantic":
         return this.semanticChunker.chunk(content, documentId, source, metadata);

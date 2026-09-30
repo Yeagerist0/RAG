@@ -31,6 +31,10 @@ export class ChatController {
         return;
       }
       const query = rawQuery.trim();
+      if (query.length > 2000) {
+        res.status(400).json({ error: "Query exceeds maximum length of 2000 characters" });
+        return;
+      }
 
       logger.info(`Processing query: ${query}`);
 

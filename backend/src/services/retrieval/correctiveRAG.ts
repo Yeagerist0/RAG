@@ -18,10 +18,14 @@ export class CorrectiveRAG {
   }
 
   async process(query: string): Promise<CorrectiveRAGResult> {
-    logger.info(`Processing corrective RAG for query: ${query}`);
+    const cleanQuery = typeof query === "string" ? query.trim() : "";
+    if (!cleanQuery) {
+      throw new Error("Query must be a non-empty string");
+    }
+    logger.info(`Processing corrective RAG for query: ${cleanQuery}`);
 
     // Step 1: Retrieve documents
-    let retrievedDocs = await this.retrievalService.retrieve(query, 5);
+    let retrievedDocs = await this.retrievalService.retrieve(cleanQuery, 5);
     logger.info(`Retrieved ${retrievedDocs.length} documents`);
 
     // Step 2: Grade relevance of retrieved documents
@@ -85,7 +89,7 @@ export class CorrectiveRAG {
           max_tokens: 10,
         });
 
-        const verdict = response.choices[0].message.content?.toLowerCase().includes("yes") ?? false;
+        const verdict = response.choices[0]?.message?.content?.toLowerCase().includes("yes") ?? false;
         gradedMap.set(doc.chunk.id, verdict);
         logger.debug(`Graded document ${doc.chunk.id}: ${verdict ? "relevant" : "not relevant"}`);
       } catch (error) {
@@ -116,7 +120,7 @@ export class CorrectiveRAG {
         max_tokens: 100,
       });
 
-      return response.choices[0].message.content || query;
+      return response.choices[0]?.message?.content?.trim() || query;
     } catch (error) {
       logger.error(`Error rewriting query: ${error}`);
       return query;

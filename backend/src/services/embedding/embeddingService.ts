@@ -1,4 +1,5 @@
 import { OpenAIEmbeddings } from "@langchain/openai";
+import { randomUUID } from "node:crypto";
 import { Chunk, EmbeddingResult } from "../../types/index.js";
 import { QdrantClient } from "@qdrant/js-client";
 import pino from "pino";
@@ -56,10 +57,13 @@ export class EmbeddingService {
   }
 
   async storeEmbeddings(chunks: Chunk[], embeddings: EmbeddingResult[]): Promise<void> {
+    if (embeddings.length === 0) {
+      return;
+    }
     await this.ensureCollection();
 
     const points = embeddings.map((result, index) => ({
-      id: Math.floor(Math.random() * 1000000000),
+      id: randomUUID(),
       vector: result.embedding,
       payload: {
         chunkId: result.chunkId,
@@ -79,11 +83,12 @@ export class EmbeddingService {
   }
 
   async searchSimilar(query: string, topK: number = 3): Promise<any[]> {
+    const safeLimit = Number.isFinite(topK) ? Math.max(1, Math.min(Math.trunc(topK), 50)) : 3;
     const queryEmbedding = await this.embeddings.embedQuery(query);
 
     const searchResult = await this.qdrantClient.search(this.collectionName, {
       vector: queryEmbedding,
-      limit: topK,
+      limit: safeLimit,
       with_payload: true,
     });
 

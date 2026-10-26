@@ -33,12 +33,13 @@ export const Chat: React.FC<ChatProps> = ({ documentUploaded }) => {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim() || loading || !documentUploaded) return;
+    const submittedQuery = query.trim();
+    if (!submittedQuery || loading || !documentUploaded) return;
 
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       role: 'user',
-      content: query,
+      content: submittedQuery,
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -46,16 +47,16 @@ export const Chat: React.FC<ChatProps> = ({ documentUploaded }) => {
     setLoading(true);
 
     try {
-      const response = await chatWithDocument(query, useCorrectiveRAG);
+      const response = await chatWithDocument(submittedQuery, useCorrectiveRAG);
 
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        content: response.data.answer,
-        sources: response.data.sources,
-        confidence: response.data.confidence,
-        isHallucinated: response.data.isHallucinated,
-        fallbackUsed: response.data.fallbackUsed,
+        content: response?.data?.answer || 'No response generated.',
+        sources: response?.data?.sources,
+        confidence: response?.data?.confidence,
+        isHallucinated: response?.data?.isHallucinated,
+        fallbackUsed: response?.data?.fallbackUsed,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);

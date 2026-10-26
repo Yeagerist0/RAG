@@ -21,8 +21,8 @@ const QDRANT_URL = process.env.QDRANT_URL || "http://localhost:6333";
 
 // Middleware
 app.use(cors());
-app.use(express.json());
-app.use(fileUpload());
+app.use(express.json({ limit: "64kb" }));
+app.use(fileUpload({ limits: { fileSize: 10 * 1024 * 1024 }, abortOnLimit: true }));
 
 // Initialize services
 const embeddingService = new EmbeddingService(QDRANT_URL);

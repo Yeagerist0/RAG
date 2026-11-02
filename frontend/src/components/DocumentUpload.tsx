@@ -16,7 +16,8 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({ onSuccess, onErr
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.name.endsWith('.pdf') && !file.name.endsWith('.txt')) {
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith('.pdf') && !lowerName.endsWith('.txt')) {
       onError('Please upload a PDF or TXT file');
       return;
     }
@@ -24,7 +25,7 @@ export const DocumentUpload: React.FC<DocumentUploadProps> = ({ onSuccess, onErr
     setUploading(true);
     try {
       const result = await uploadDocument(file);
-      setUploadedFiles([...uploadedFiles, file.name]);
+      setUploadedFiles((prev) => (prev.includes(file.name) ? prev : [...prev, file.name]));
       onSuccess(result);
     } catch (error: any) {
       onError(error.response?.data?.error || 'Upload failed');

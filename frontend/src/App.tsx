@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { DocumentUpload } from './components/DocumentUpload';
 import { Chat } from './components/Chat';
 import { Brain, AlertCircle } from 'lucide-react';
@@ -6,24 +6,29 @@ import { Brain, AlertCircle } from 'lucide-react';
 function App() {
   const [documentUploaded, setDocumentUploaded] = useState(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showNotification = (type: 'success' | 'error', message: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setNotification({ type, message });
+    timerRef.current = setTimeout(() => setNotification(null), 3000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleUploadSuccess = (data: any) => {
     setDocumentUploaded(true);
-    setNotification({
-      type: 'success',
-      message: `Document processed: ${data.data.fileName} (${data.data.chunksCreated} chunks)`,
-    });
-
-    setTimeout(() => setNotification(null), 3000);
+    const fileName = data?.data?.fileName || 'document';
+    const chunks = data?.data?.chunksCreated ?? 0;
+    showNotification('success', `Document processed: ${fileName} (${chunks} chunks)`);
   };
 
   const handleUploadError = (error: string) => {
-    setNotification({
-      type: 'error',
-      message: error,
-    });
-
-    setTimeout(() => setNotification(null), 3000);
+    showNotification('error', error);
   };
 
   return (
